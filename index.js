@@ -1,24 +1,31 @@
-const { exec } = require('child_process');
 const express = require('express');
+const ffmpegPath = require('ffmpeg-static');
+const { exec } = require('child_process');
 const cors = require('cors');
 
 const app = express();
+
+// Middleware
 app.use(cors());
 app.use(express.json());
 
+// Main Extraction Route
 app.get('/api/extract', (req, res) => {
     const url = req.query.url;
-    if (!url) return res.status(400).json({ error: 'URL is required' });
+
+    if (!url) {
+        return res.status(400).json({ error: 'URL is required' });
+    }
 
     console.log(`--- New Extraction Attempt ---`);
     console.log(`URL: ${url}`);
 
-    // This command uses the python yt-dlp you installed earlier
-    const command = `python -m yt_dlp --dump-json "${url}"`;
+    // This command uses the ffmpeg-static path to ensure it works on any server
+    const command = `python -m yt_dlp --ffmpeg-location "${ffmpegPath}" --dump-json "${url}"`;
 
     exec(command, (error, stdout, stderr) => {
         if (error) {
-            console.error("❌ EXTRACTION ERROR:", stderr || error.message);
+            console.error("X EXTRACTION ERROR:", stderr || error.message);
             return res.status(500).json({ error: 'Extraction failed.' });
         }
 
@@ -26,20 +33,20 @@ app.get('/api/extract', (req, res) => {
             const output = JSON.parse(stdout);
             res.json({
                 title: output.title,
-                videoUrl: output.url,
                 thumbnail: output.thumbnail,
-                platform: output.extractor_key
+                url: output.url, // The direct download link
+                duration: output.duration,
+                source: output.extractor
             });
         } catch (parseError) {
-            console.error("❌ PARSE ERROR:", parseError.message);
+            console.error("X PARSE ERROR:", parseError);
             res.status(500).json({ error: 'Failed to parse video data.' });
         }
     });
 });
-app.get('/', (req, res) => {
-    res.send('🚀  API is running! Use /api/extract?url=YOUR_LINK to get video data.');
-});
-const PORT = 3000;
+
+// Start Server
+const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => {
-    console.log(`🚀 API is ready at http://localhost:${PORT}`);
+    console.log(`🚀  API is ready at http://localhost:${PORT}`);
 });
