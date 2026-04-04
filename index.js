@@ -1,7 +1,7 @@
 const express = require('express');
 const ffmpegPath = require('ffmpeg-static');
 const { exec } = require('child_process');
-const cors = require('cors');
+const cors = require('cors'); // This allows any app to use your API
 
 const app = express();
 
@@ -10,7 +10,7 @@ app.use(cors());
 app.use(express.json());
 
 // Main Extraction Route
-app.get('/api/extract', (req, res) => {
+app.get('/extract', (req, res) => {
     const url = req.query.url;
 
     if (!url) {
